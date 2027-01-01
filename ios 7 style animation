@@ -1,0 +1,46 @@
+// FlyIn7: iOS 7 style icon fly-in on unlock (jinsb, experimental)
+let locked = false;
+
+function anim(layer, path, from, duration) {
+  const a = cls("CABasicAnimation").call("animationWithKeyPath:", path);
+  a.setFromValue_(from);
+  a.setDuration_(duration);
+  a.setTimingFunction_(cls("CAMediaTimingFunction").call("functionWithName:", "easeOut"));
+  layer.call("addAnimation:forKey:", a, "flyin7." + path);
+}
+
+function fly() {
+  const b = cls("UIScreen").call("mainScreen").call("bounds");
+  const midX = b[2] / 2, midY = b[3] / 2;
+  const icons = views("SBIconView");
+  log("FlyIn7: icons " + icons.length);
+
+  for (const icon of icons) {
+    const parent = icon.call("superview");
+    if (!parent || !icon.call("window")) continue;
+    const p = parent.call("convertPoint:toView:", icon.call("center"), null);
+    if (p[0] < 0 || p[0] > b[2] || p[1] < 0 || p[1] > b[3]) continue;
+
+    const dx = p[0] - midX, dy = p[1] - midY;
+    // iOS 7 jaisa: poora grid ek saath center se zoom hokar apni jagah aata hai
+    const layer = icon.call("layer");
+    const S = 3.0, T = 0.75;
+    anim(layer, "transform.translation.x", dx * (S - 1), T);
+    anim(layer, "transform.translation.y", dy * (S - 1), T);
+    anim(layer, "transform.scale", S, T);
+    anim(layer, "opacity", 0, 0.25);
+  }
+}
+
+hook("CSCoverSheetViewController", "viewWillAppear:", (self, orig, animated) => {
+  orig(animated);
+  locked = true;
+});
+
+hook("CSCoverSheetViewController", "viewWillDisappear:", (self, orig, animated) => {
+  orig(animated);
+  if (locked) {
+    locked = false;
+    fly();
+  }
+});
