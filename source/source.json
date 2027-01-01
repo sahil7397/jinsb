@@ -1,5 +1,11 @@
 {
-  "name": "jinsb",
-  "description": "Tweaks that come with the app.",
-  "icon": "icon.png"
+  "name": "Sahil's jinsb Tweaks",
+  "tweaks": [
+    {
+      "id": "com.sahil.flyin7",
+      "name": "FlyIn7",
+      "version": "1.0",
+      "path": "tweaks/FlyIn7"
+    }
+  ]
 }
