@@ -1,11 +1,12 @@
 {
   "name": "Sahil's jinsb Tweaks",
-  "tweaks": [
-    {
-      "id": "com.sahil.flyin7",
+  "tweaks": {
+    "com.sahil.flyin7": {
       "name": "FlyIn7",
       "version": "1.0",
+      "description": "iOS 7 style icon fly-in animation",
+      "author": "sahil7397",
       "path": "tweaks/FlyIn7"
     }
-  ]
+  }
 }
