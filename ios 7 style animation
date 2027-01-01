@@ -1,46 +1,51 @@
-// FlyIn7: iOS 7 style icon fly-in on unlock (jinsb, experimental)
+// FlyIn7: iOS 7 style icon fly-in on unlock
 let locked = false;
 
-function anim(layer, path, from, duration) {
-  const a = cls("CABasicAnimation").call("animationWithKeyPath:", path);
-  a.setFromValue_(from);
-  a.setDuration_(duration);
-  a.setTimingFunction_(cls("CAMediaTimingFunction").call("functionWithName:", "easeOut"));
-  layer.call("addAnimation:forKey:", a, "flyin7." + path);
+function anim(layer, fromX, fromY, duration, delay) {
+    const a = cls("CABasicAnimation").call("animationWithKeyPath:", "position");
+    a.setFromValue_( [fromX, fromY] );
+    a.setToValue_( layer.call("position") );
+    a.setDuration_(duration);
+    a.setBeginTime_(Date.now() / 1000 + delay);
+    a.setFillMode_("backwards");
+    a.setTimingFunction_(cls("CAMediaTimingFunction").call("functionWithName:", "easeOut"));
+    layer.call("addAnimation:forKey:", a, "flyIn7");
 }
 
 function fly() {
-  const b = cls("UIScreen").call("mainScreen").call("bounds");
-  const midX = b[2] / 2, midY = b[3] / 2;
-  const icons = views("SBIconView");
-  log("FlyIn7: icons " + icons.length);
+    if (locked) return;
+    locked = true;
 
-  for (const icon of icons) {
-    const parent = icon.call("superview");
-    if (!parent || !icon.call("window")) continue;
-    const p = parent.call("convertPoint:toView:", icon.call("center"), null);
-    if (p[0] < 0 || p[0] > b[2] || p[1] < 0 || p[1] > b[3]) continue;
+    const b = cls("UIScreen").call("mainScreen").call("bounds");
+    const midX = b[2] / 2;
+    const midY = b[3] / 2;
 
-    const dx = p[0] - midX, dy = p[1] - midY;
-    // iOS 7 jaisa: poora grid ek saath center se zoom hokar apni jagah aata hai
-    const layer = icon.call("layer");
-    const S = 3.0, T = 0.75;
-    anim(layer, "transform.translation.x", dx * (S - 1), T);
-    anim(layer, "transform.translation.y", dy * (S - 1), T);
-    anim(layer, "transform.scale", S, T);
-    anim(layer, "opacity", 0, 0.25);
-  }
+    const icons = views("SBIconView");
+    log("FlyIn7: icons " + icons.length);
+
+    for (let i = 0; i < icons.length; i++) {
+        const icon = icons[i];
+        const layer = icon.call("layer");
+        const pos = layer.call("position");
+
+        // iOS 7 effect: screen center se icon ki jagah tak fly-in
+        const fromX = midX;
+        const fromY = midY;
+        const delay = i * 0.02; // staggered
+
+        anim(layer, fromX, fromY, 0.45, delay);
+
+        // Scale pop effect
+        const scale = cls("CABasicAnimation").call("animationWithKeyPath:", "transform.scale");
+        scale.setFromValue_(0.4);
+        scale.setToValue_(1.0);
+        scale.setDuration_(0.45);
+        scale.setBeginTime_(Date.now() / 1000 + delay);
+        scale.setFillMode_("backwards");
+        scale.setTimingFunction_(cls("CAMediaTimingFunction").call("functionWithName:", "easeOut"));
+        layer.call("addAnimation:forKey:", scale, "flyIn7Scale");
+    }
 }
 
-hook("CSCoverSheetViewController", "viewWillAppear:", (self, orig, animated) => {
-  orig(animated);
-  locked = true;
-});
-
-hook("CSCoverSheetViewController", "viewWillDisappear:", (self, orig, animated) => {
-  orig(animated);
-  if (locked) {
-    locked = false;
-    fly();
-  }
-});
+// Unlock par trigger karne ke liye
+fly();
